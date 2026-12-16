@@ -711,7 +711,12 @@ function createSessionForWorkspaceTests(
         upsert: async () => {},
         ...options.agentStorage,
       }),
-      projectIconStore: options.projectIconStore,
+      projectIconStore:
+        options.projectIconStore ??
+        new ProjectIconStore({
+          paseoHome: options.paseoHome ?? "/tmp/paseo-test",
+          worktreesRoot: options.worktreesRoot,
+        }),
       projectRegistry: options.projectRegistry ?? {
         initialize: async () => {},
         existsOnDisk: async () => true,
@@ -1047,6 +1052,7 @@ test("create_agent_request keeps requested child cwd when grouped under an exist
         downloadTokenStore: asDownloadTokenStore(),
         pushNotifications: asPushNotifications(),
         paseoHome: path.join(workdir, "paseo-home"),
+        projectIconStore: new ProjectIconStore({ paseoHome: path.join(workdir, "paseo-home") }),
         agentManager,
         agentStorage,
         projectRegistry,
@@ -1202,6 +1208,7 @@ test("create_agent_request launches from an exact subdirectory in a created work
       downloadTokenStore: asDownloadTokenStore(),
       pushNotifications: asPushNotifications(),
       paseoHome: path.join(workdir, "paseo-home"),
+      projectIconStore: new ProjectIconStore({ paseoHome: path.join(workdir, "paseo-home") }),
       agentManager,
       agentStorage,
       projectRegistry,
@@ -1337,6 +1344,7 @@ test("create_agent_request does not title an existing workspace from the agent p
         downloadTokenStore: asDownloadTokenStore(),
         pushNotifications: asPushNotifications(),
         paseoHome: path.join(workdir, "paseo-home"),
+        projectIconStore: new ProjectIconStore({ paseoHome: path.join(workdir, "paseo-home") }),
         agentManager,
         agentStorage,
         projectRegistry,
@@ -1469,6 +1477,7 @@ test("create_agent_request does not publish the pre-prompt snapshot after the pr
         downloadTokenStore: asDownloadTokenStore(),
         pushNotifications: asPushNotifications(),
         paseoHome: path.join(workdir, "paseo-home"),
+        projectIconStore: new ProjectIconStore({ paseoHome: path.join(workdir, "paseo-home") }),
         agentManager,
         agentStorage,
         projectRegistry,
@@ -1777,6 +1786,7 @@ test("archive emits an authoritative agent_update upsert for subscribed clients"
       downloadTokenStore: asDownloadTokenStore(),
       pushNotifications: asPushNotifications(),
       paseoHome: "/tmp/paseo-test",
+      projectIconStore: new ProjectIconStore({ paseoHome: "/tmp/paseo-test" }),
       agentManager: asAgentManager({
         subscribe: () => () => {},
         listAgents: () => [],
@@ -2226,6 +2236,7 @@ test("close_items_request archives agents and kills terminals in one batch", asy
       downloadTokenStore: asDownloadTokenStore(),
       pushNotifications: asPushNotifications(),
       paseoHome: "/tmp/paseo-test",
+      projectIconStore: new ProjectIconStore({ paseoHome: "/tmp/paseo-test" }),
       agentManager: asAgentManager({
         subscribe: () => () => {},
         listAgents: () => [],
@@ -2398,6 +2409,7 @@ test("close_items_request archives stored agents that are not currently loaded",
       downloadTokenStore: asDownloadTokenStore(),
       pushNotifications: asPushNotifications(),
       paseoHome: "/tmp/paseo-test",
+      projectIconStore: new ProjectIconStore({ paseoHome: "/tmp/paseo-test" }),
       agentManager: asAgentManager({
         subscribe: () => () => {},
         listAgents: () => [],
@@ -2563,6 +2575,7 @@ test("close_items_request continues after an archive failure", async () => {
       downloadTokenStore: asDownloadTokenStore(),
       pushNotifications: asPushNotifications(),
       paseoHome: "/tmp/paseo-test",
+      projectIconStore: new ProjectIconStore({ paseoHome: "/tmp/paseo-test" }),
       agentManager: asAgentManager({
         subscribe: () => () => {},
         listAgents: () => [],
@@ -4067,6 +4080,7 @@ test("workspace update stream keeps persisted workspace visible after agents sto
       downloadTokenStore: asDownloadTokenStore(),
       pushNotifications: asPushNotifications(),
       paseoHome: "/tmp/paseo-test",
+      projectIconStore: new ProjectIconStore({ paseoHome: "/tmp/paseo-test" }),
       agentManager: asAgentManager({
         subscribe: () => () => {},
         listAgents: () => [],

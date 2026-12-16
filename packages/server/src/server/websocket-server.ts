@@ -117,12 +117,18 @@ function resolveWorkspaceArchiveOperations(
   return operations ?? new WorkspaceArchiveOperations();
 }
 
-function resolveProjectIconStore(
-  store: ProjectIconStore | undefined,
-  paseoHome: string,
-  worktreesRoot: string | undefined,
-): ProjectIconStore {
-  return store ?? new ProjectIconStore({ paseoHome, worktreesRoot });
+function resolveProjectIconStore(input: {
+  store: ProjectIconStore | undefined;
+  paseoHome: string;
+  worktreesRoot: string | undefined;
+}): ProjectIconStore {
+  return (
+    input.store ??
+    new ProjectIconStore({
+      paseoHome: input.paseoHome,
+      worktreesRoot: input.worktreesRoot,
+    })
+  );
 }
 
 function resolveAgentMessageQueueStore(
@@ -1087,11 +1093,11 @@ export class VoiceAssistantWebSocketServer {
     this.github = github ?? createGitHubService();
     this.workspaceGitService = workspaceGitService ?? createFallbackWorkspaceGitService();
     this.worktreesRoot = daemonRuntimeConfig?.worktreesRoot;
-    this.projectIconStore = resolveProjectIconStore(
-      projectIconStore,
+    this.projectIconStore = resolveProjectIconStore({
+      store: projectIconStore,
       paseoHome,
-      this.worktreesRoot,
-    );
+      worktreesRoot: this.worktreesRoot,
+    });
     this.workspaceBaseBranch = createWorkspaceBaseBranchService({
       paseoHome,
       worktreesRoot: this.worktreesRoot,
