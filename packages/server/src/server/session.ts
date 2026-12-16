@@ -239,11 +239,7 @@ import {
   type WorkspaceRegistry,
 } from "./workspace-registry.js";
 import { wrapSpokenInput } from "./voice-config.js";
-import {
-  ProjectIconReader,
-  removeProjectCustomIcon,
-  setProjectCustomIcon,
-} from "../utils/project-custom-icon.js";
+import { ProjectIconReader, ProjectIconStore } from "../utils/project-custom-icon.js";
 import { VoiceSessions } from "./session/voice/index.js";
 import { CheckoutSession } from "./session/checkout/checkout-session.js";
 import {
@@ -611,6 +607,8 @@ export interface SessionOptions {
   archiveHeads?: ArchiveHeads;
   creationService: Pick<CreationService, "create" | "subscribe">;
   projectRegistry: ProjectRegistry;
+  /** Daemon-scoped project icon store shared by every session. A session without one builds its own. */
+  projectIconStore?: ProjectIconStore;
   workspaceRegistry: WorkspaceRegistry;
   workspaceBaseBranch?: WorkspaceBaseBranchService;
   directorySync?: DirectorySyncService;
@@ -809,6 +807,14 @@ function resolveDirectorySync(service: DirectorySyncService | undefined): Direct
   return service ?? new DirectorySyncService();
 }
 
+function resolveProjectIconStore(
+  store: ProjectIconStore | undefined,
+  paseoHome: string,
+  worktreesRoot: string | undefined,
+): ProjectIconStore {
+  return store ?? new ProjectIconStore({ paseoHome, worktreesRoot });
+}
+
 function describeRegistryTransition(record: ArchivedRecordSnapshot | null): RegistryTransition {
   if (!record) {
     return "created";
@@ -950,6 +956,7 @@ export class Session {
     | null;
   private readonly sessionLogger: pino.Logger;
   private readonly paseoHome: string;
+  private readonly projectIconStore: ProjectIconStore;
   private readonly projectIcons: ProjectIconReader;
   private readonly worktreesRoot: string | undefined;
   private readonly daemonState: DaemonStateGuard;
@@ -1157,14 +1164,22 @@ export class Session {
       });
     this.creationService = options.creationService;
     this.worktreesRoot = worktreesRoot;
+    const canAccessDaemonState = () =>
+      this.authorization.allowsPermission("daemon.manage") &&
+      this.authorization.allowsPermission("access.manage");
     this.daemonState = new DaemonStateGuard({
       paseoHome,
       worktreesRoot,
-      canAccessDaemonState: () =>
-        this.authorization.allowsPermission("daemon.manage") &&
-        this.authorization.allowsPermission("access.manage"),
+      canAccessDaemonState,
     });
-    this.projectIcons = new ProjectIconReader(paseoHome, { daemonState: this.daemonState });
+    this.projectIconStore = resolveProjectIconStore(
+      options.projectIconStore,
+      paseoHome,
+      worktreesRoot,
+    );
+    this.projectIcons = new ProjectIconReader(this.projectIconStore, {
+      canAccessDaemonState,
+    });
     this.pluginRuntime = pluginRuntime;
     this.orchestrationSkills = orchestrationSkills;
     this.sessionLogger = logger.child({
@@ -4663,8 +4678,7 @@ export class Session {
   ): Promise<void> {
     const { projectId, requestId } = request;
     try {
-      const updated = await setProjectCustomIcon({
-        paseoHome: this.paseoHome,
+      const updated = await this.projectIconStore.setCustomIcon({
         projectId,
         source: request.source,
         projects: this.projectRegistry,
@@ -4914,10 +4928,7 @@ export class Session {
   }): Promise<void> {
     const { projectId, resolvedProjectId, projectWorkspaces, removedWorkspaceIds } = input;
     await this.projectRegistry.remove(resolvedProjectId);
-    await removeProjectCustomIcon({
-      paseoHome: this.paseoHome,
-      projectId: resolvedProjectId,
-    }).catch((error) => {
+    await this.projectIconStore.removeCustomIcon(resolvedProjectId).catch((error) => {
       this.sessionLogger.warn(
         { err: error, projectId: resolvedProjectId },
         "Failed to clean up removed project icon",
